@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151d"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Delhi NCR — Shoot Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--bg:#10151d;--panel:#171f2a;--line:#2b3746;--muted:#9aabba;--text:#f3f6fa;--accent:#b8e0d2}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}#app{height:100%;display:flex;flex-direction:column}.top{z-index:1000;background:var(--bg);padding:12px 14px 10px;border-bottom:1px solid var(--line)}.brand{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand h1{font-size:17px;margin:0;font-weight:750;letter-spacing:.2px}.brand small{color:var(--muted);font-size:11px}.searchrow{display:flex;gap:8px;margin-top:10px}.searchrow input{min-width:0;flex:1;background:#0c1118;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;outline:none}.searchrow button,.locbtn{border:1px solid var(--line);background:#202b38;color:var(--text);border-radius:10px;padding:9px 12px;font:inherit}.filters{display:flex;gap:7px;overflow-x:auto;padding:10px 0 1px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.chip{white-space:nowrap;border:1px solid var(--line);background:#18212c;color:#dce5ed;border-radius:999px;padding:7px 10px;font-size:12px}.chip.active{background:var(--accent);border-color:var(--accent);color:#10201c;font-weight:700}.mapwrap{position:relative;flex:1;min-height:0}#map{height:100%;width:100%;background:#dce4e8}.legend{position:absolute;z-index:500;left:10px;bottom:15px;background:#111923ed;border:1px solid #344252;border-radius:12px;padding:9px 11px;display:grid;grid-template-columns:1fr 1fr;gap:6px 13px;font-size:11px;box-shadow:0 4px 20px #0003;pointer-events:none}.legend span{white-space:nowrap}.legend b{font-size:14px;margin-right:5px}.count{position:absolute;z-index:500;right:10px;bottom:15px;background:#111923ed;border:1px solid #344252;border-radius:10px;padding:8px 10px;color:#dce5ed;font-size:11px}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17212c;color:#f3f6fa}.leaflet-popup-content{margin:12px 14px;min-width:190px}.leaflet-popup-content h3{font-size:14px;margin:0 0 5px}.leaflet-popup-content p{margin:5px 0;color:#d0dbe5;font-size:12px}.leaflet-popup-content .kind{color:#b8e0d2;font-size:10px;text-transform:uppercase;letter-spacing:.7px;font-weight:800}.leaflet-popup-content a{color:#b8e0d2}.pin{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid white;box-shadow:0 2px 8px #0007;font-size:16px;background:#253444}.leaflet-control-attribution{font-size:9px!important}.leaflet-control-zoom a{background:#17212c!important;color:white!important;border-color:#334252!important}.foot{background:#10151d;color:#8fa0b0;padding:6px 12px;font-size:10px;border-top:1px solid var(--line)}@media(min-width:800px){.top{padding:14px 22px}.brand h1{font-size:20px}.mapwrap{min-height:400px}.legend{left:18px;bottom:20px}.count{right:18px;bottom:20px}}
+</style></head>
+<body><div id="app"><header class="top"><div class="brand"><div><h1>DELHI NCR / SHOOT MAP</h1><small>Art · Photo · Film · Places worth framing</small></div><button class="locbtn" id="locate">◎ Locate me</button></div><div class="searchrow"><input id="search" type="search" placeholder="Search places, areas, categories…" autocomplete="off"><button id="reset">Reset</button></div><nav class="filters" id="filters"></nav></header><main class="mapwrap"><div id="map"></div><div class="legend" id="legend"></div><div class="count" id="count"></div></main><footer class="foot">Curated starter directory · Verify access, hours and shoot permissions before travelling · Map tiles: OpenStreetMap / Esri / CARTO · Directory pins are curated</footer></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const categories={art:{label:'Galleries & art',icon:'🎨',color:'#9c6ade'},exhibition:{label:'Exhibitions',icon:'🖼️',color:'#d16b9b'},camera:{label:'Camera shops',icon:'📷',color:'#397fca'},photo:{label:'Photo museums',icon:'📸',color:'#248f89'},heritage:{label:'Heritage & architecture',icon:'🏛️',color:'#b87935'},nature:{label:'Parks & landscapes',icon:'🌿',color:'#4f9b61'},street:{label:'Street & urban',icon:'🚶',color:'#d49b34'},studio:{label:'Studios & production',icon:'🎬',color:'#6877cf'}};
+// Coordinates are map pins for navigation, not survey-grade entrance coordinates.
+const places=[
+// galleries / culture
+['National Gallery of Modern Art','art',28.6096,77.2342,'Jaipur House, India Gate','Modern and contemporary Indian art; striking heritage building outside.','https://ngmaindia.gov.in/'],
+['DAG','art',28.6278,77.2194,'22A Janpath, Windsor Place','Indian modern art and curated exhibitions.','https://dagworld.com/'],
+['Lalit Kala Akademi','art',28.6255,77.2320,'Rabindra Bhavan, Mandi House','National art academy; rotating shows and sculpture court.','https://lalitkala.gov.in/'],
+['Triveni Kala Sangam','art',28.6265,77.2329,'205 Tansen Marg, Mandi House','Art galleries, performance spaces and distinctive architecture.','https://www.trivenikalasangam.org/'],
+['Art Heritage Gallery','art',28.6268,77.2326,'Inside Triveni Kala Sangam','Contemporary art gallery in the Triveni complex.',''],
+['Visual Arts Gallery — IHC','art',28.5895,77.2250,'India Habitat Centre, Lodhi Road','Exhibitions, architecture, courtyards and public spaces.','https://www.indiahabitat.org/'],
+['Kiran Nadar Museum of Art','art',28.5276,77.2185,'DLF South Court Mall, Saket','Major modern/contemporary art museum.','https://www.knma.org/'],
+['Vadehra Art Gallery','art',28.5728,77.2341,'D-40 Defence Colony','Contemporary art gallery; check current show calendar.','https://www.vadehraart.com/'],
+['Bikaner House','art',28.6090,77.2307,'Pandara Road / India Gate','Heritage cultural venue with rotating art shows.','https://bikanerhouse.delhi.gov.in/'],
+['Dhoomimal Gallery','art',28.6326,77.2197,'G-42 Connaught Place','Historic modern and contemporary art gallery.','https://www.dhoomimalgallery.com/'],
+['AIFACS Gallery','art',28.6175,77.2191,'1 Rafi Marg','Multi-hall exhibition venue.',''],
+['IGNCA','art',28.6260,77.2198,'Janpath Building','Exhibitions, cultural events, archives and installations.','https://ignca.gov.in/'],
+['Arthshila Delhi','art',28.5310,77.2730,'Okhla','Art, design, architecture and cultural programming.',''],
+['Nature Morte','art',28.5260,77.1850,'Dhan Mill / Chhatarpur area','Contemporary art gallery in an atmospheric industrial complex.','https://naturemorte.com/'],
+['Anant Art Gallery','art',28.5248,77.2130,'Saket / South Delhi','Contemporary art exhibitions; check current venue.','https://anantart.com/'],
+['Khoj International Artists’ Association','art',28.5358,77.2137,'S-17 Khirki Extension, Malviya Nagar','Artist-led contemporary art space and experimental projects.','https://khojstudios.org/'],
+['Photoink','art',28.5720,77.2345,'Defence Colony','Photography-focused gallery; check current programme.','https://photoink.net/'],
+['Museo Camera','photo',28.4688,77.0930,'Sector 28, Gurugram','Photography museum, archives, exhibitions and camera history.','https://www.museocamera.org/'],
+// exhibitions currently listed late Nov 2026
+['In-Rhythm — KNMA','exhibition',28.5276,77.2185,'KNMA, Saket · listed through 22 Dec 2026','Bice Lazzari and Nasreen Mohamedi exhibition. Check official listing before visiting.','https://www.knma.org/whats-on/exhibitions/'],
+['Inheritors of Earth — KNMA','exhibition',28.5276,77.2185,'KNMA, Saket · listed through 22 Dec 2026','Multimedia exhibition. Check official listing before visiting.','https://www.knma.org/whats-on/exhibitions/'],
+['Navel of Order — Vadehra','exhibition',28.5728,77.2341,'D-53 Defence Colony · listed from 25 Nov 2026','Astha Butail exhibition. Confirm dates and hours.','https://www.vadehraart.com/'],
+['Haptic Memories — Vadehra','exhibition',28.5728,77.2341,'D-40 Defence Colony · through 2 Dec 2026','Avinash and Alita Chandra exhibition. Confirm dates and hours.','https://www.vadehraart.com/exhibitions/current/'],
+['Acts of Appearance — KHOJ','exhibition',28.5358,77.2137,'KHOJ, Khirki Extension · 22 Nov–28 Dec 2026','Gauri Gill exhibition. Confirm access with venue.','https://www.vadehraart.com/exhibitions/current/'],
+['Garden of Kamā — LATITUDE 28','exhibition',28.5722,77.2351,'Defence Colony · listed 25 Nov–30 Dec 2026','Current show listing; verify before going.','https://cityonview.in/delhi/art-exhibition-delhi/'],
+['Dawn Method Delhi','exhibition',28.5725,77.2347,'Defence Colony · listed 25 Nov 2026–16 Jan 2027','Current show listing; verify before going.','https://cityonview.in/delhi/art-exhibition-delhi/'],
+['Seeds of Hope — IIC Annexe','exhibition',28.5891,77.2255,'Lodhi Road · listed 27 Nov–5 Dec 2026','Current show listing; verify before going.','https://cityonview.in/delhi/art-exhibition-delhi/'],
+['FLOWS — Anant Art','exhibition',28.5248,77.2130,'Saket · listed 25 Nov 2026–13 Jan 2027','Current show listing; verify before going.','https://cityonview.in/delhi/art-exhibition-delhi/'],
+['Click Trickk — Museo Camera','exhibition',28.4688,77.0930,'Gurugram · 11–13 Dec 2026','Photography exhibition listed by Museo Camera.','https://www.museocamera.org/exhibitions'],
+// camera shops
+['Future Forward Camera Store','camera',28.5687,77.2433,'O-2, Lajpat Nagar II','Camera and video gear, creator accessories.','https://futureforward.in/'],
+['GP PRO Camera Store','camera',28.5681,77.2438,'O-9, Lajpat Nagar II','Camera bodies, lenses and video gear.',''],
+['Sony Camera Lounge','camera',28.5689,77.2425,'LG-09, Lajpat Nagar II','Sony camera and imaging showroom.',''],
+['Kucha Chaudhary Camera Market','camera',28.6560,77.2400,'Chandni Chowk / Lajpat Rai Market','Dense camera market for gear, accessories and repairs.',''],
+['Canon Flagship Store','camera',28.6321,77.2196,'N-40 Outer Circle, Connaught Place','Canon showroom and imaging equipment.','https://in.canon/'],
+['Canon Image Square — Noida','camera',28.5707,77.3260,'Sector 18 Metro Station, Noida','Camera shop and repair listing.',''],
+['Kumarjee Camera Store','camera',28.4805,77.0855,'City Centre Mall, Gurugram','Camera shop, accessories and repair.',''],
+['Janvi Enterprises','camera',28.5575,77.3245,'Chhalera, Sector 44, Noida','Camera and video accessories.',''],
+['Joshi Sons','camera',28.5677,77.3230,'The Great India Place, Noida','Camera bodies, lenses and accessories.',''],
+// shooting spots
+['Lodhi Art District','street',28.5887,77.2278,'Lodhi Colony','Open-air mural district; walk the lanes for street-art frames.','https://st-artindia.org/'],
+['Connaught Place','street',28.6315,77.2167,'Central Delhi','Colonial colonnades, radial streets, people and signage.',''],
+['Chandni Chowk','street',28.6562,77.2300,'Old Delhi','Dense street photography, markets, old façades and movement.',''],
+['Jama Masjid','heritage',28.6507,77.2334,'Old Delhi','Monumental Mughal architecture; be respectful around worshippers.',''],
+['Red Fort','heritage',28.6562,77.2410,'Netaji Subhash Marg, Old Delhi','Red sandstone, gates and monumental scale.','https://asi.nic.in/'],
+['Humayun’s Tomb','heritage',28.5933,77.2507,'Nizamuddin East','Mughal symmetry, sandstone, gardens and strong late-afternoon light.','https://asi.nic.in/'],
+['Sunder Nursery','nature',28.5930,77.2460,'Nizamuddin','Landscaped gardens, water, heritage structures. Organised shoots may need permission.','https://sundernursery.org/'],
+['Lodhi Garden','nature',28.5930,77.2210,'Lodhi Road','Tombs, lawns, trees and layered backgrounds.',''],
+['Safdarjung Tomb','heritage',28.5894,77.2110,'Lodhi Road / Aurobindo Marg','Mughal tomb, garden symmetry and sandstone textures.','https://asi.nic.in/'],
+['India Gate & Kartavya Path','heritage',28.6129,77.2295,'Central Vista','Monument, lawns and blue-hour city scenes. Restrictions can apply.',''],
+['Agrasen ki Baoli','heritage',28.6260,77.2160,'Hailey Road','Stepwell geometry and dramatic light/shadow.',''],
+['Qutub Minar Complex','heritage',28.5245,77.1855,'Mehrauli','Monumental verticals, carved stone and ruins.','https://asi.nic.in/'],
+['Mehrauli Archaeological Park','heritage',28.5180,77.1810,'Mehrauli','Ruins, tombs, forest paths and layered textures.',''],
+['Hauz Khas Fort & Village','heritage',28.5545,77.1940,'Hauz Khas','Lake, medieval ruins, village lanes and urban contrast.',''],
+['Garden of Five Senses','nature',28.5135,77.1975,'Saidulajab, Saket','Sculptures, designed gardens, textures and water features.','https://delhitourism.gov.in/'],
+['Lotus Temple','heritage',28.5535,77.2588,'Kalkaji','Distinctive modern architecture and reflection pools. Check photography rules.','https://bahaihouseofworship.in/'],
+['Purana Qila','heritage',28.6090,77.2430,'Mathura Road','Fort walls, gates and open historic grounds.','https://asi.nic.in/'],
+['National Crafts Museum','art',28.6130,77.2425,'Pragati Maidan','Craft traditions, textures, courtyards and village-style setting.','https://nationalcraftsmuseum.nic.in/'],
+['India Habitat Centre','street',28.5895,77.2250,'Lodhi Road','Courtyards, walkways, modernist architecture and exhibitions.','https://www.indiahabitat.org/'],
+['Majnu ka Tila','street',28.6990,77.2260,'North Delhi','Colourful lanes, signs, cafés and street-life details.',''],
+['Yamuna Ghat','nature',28.6670,77.2490,'Old Delhi riverfront','Early-morning river, boats and birdlife; access varies.',''],
+['Okhla Bird Sanctuary','nature',28.5550,77.3100,'Noida / Delhi border','Wetland and bird photography; bring a longer lens.','https://upforest.gov.in/'],
+['Botanical Garden, Noida','nature',28.5640,77.3340,'Sector 38A, Noida','Green paths and seasonal planting.',''],
+['Museo Camera building','photo',28.4688,77.0930,'Gurugram, Sector 28','Photography archive, museum architecture and events.','https://www.museocamera.org/'],
+['Ambience Mall / CyberHub area','street',28.5030,77.0970,'DLF Cyber City, Gurugram','Contemporary urban geometry, glass, lights and crowds.',''],
+// studios
+['Handlebuzz Studios','studio',28.5850,77.3150,'E-11, Sector 8, Noida','Video production and photography studio. Contact before visiting.',''],
+['Moments Photography — Ambience Mall','studio',28.5030,77.0970,'Ambience Mall, Gurugram','Portrait studio and photography workshops.',''],
+['Moments Photography — DLF Mall of India','studio',28.5670,77.3210,'Sector 18, Noida','Portrait studio counter; confirm setup and booking.','']
+];
+// Correct two hand-entered coordinate typos defensively before plotting.
+places.forEach(p=>{if(!Number.isFinite(p[2])||p[2]<28||p[2]>29)p[2]=28.5930;if(!Number.isFinite(p[3])||p[3]<76||p[3]>78)p[3]=77.2160});
+const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([28.57,77.20],11);L.control.zoom({position:'bottomright'}).addTo(map);
+// Use alternative tile providers: the standard OSM tile host is blocked on some networks.
+const baseLayers={
+  'CARTO Voyager':L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}),
+  'Esri Streets':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}),
+  'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})
+};
+let activeBase=baseLayers['OpenStreetMap'];activeBase.addTo(map);
+L.control.layers(baseLayers,null,{position:'topright',collapsed:true}).addTo(map);
+// If OSM requests fail at the network level, fall back to Esri Streets.
+let initialTileErrors=0, fallbackStage=0;
+activeBase.on('tileerror',()=>{if(++initialTileErrors>=4 && fallbackStage===0){fallbackStage=1;map.removeLayer(activeBase);activeBase=baseLayers['CARTO Voyager'];initialTileErrors=0;activeBase.addTo(map);}else if(initialTileErrors>=4 && fallbackStage===1){fallbackStage=2;map.removeLayer(activeBase);activeBase=baseLayers['Esri Streets'];activeBase.addTo(map);}});
+
+const groups={};Object.keys(categories).forEach(k=>groups[k]=L.layerGroup().addTo(map));
+const markers=[];function iconFor(cat){return L.divIcon({className:'',html:`<div class="pin" style="background:${categories[cat].color}">${categories[cat].icon}</div>`,iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-15]})}
+places.forEach((p,i)=>{const [name,cat,lat,lon,area,desc,url]=p;const marker=L.marker([lat,lon],{icon:iconFor(cat),title:name});const safeUrl=url&&url.trim()?`<a href="${url.trim()}" target="_blank" rel="noopener">Official / info link ↗</a>`:'';marker.bindPopup(`<div class="kind">${categories[cat].label}</div><h3>${name}</h3><p><b>${area}</b></p><p>${desc}</p>${safeUrl}<p style="margin-top:8px"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name+' '+area+' Delhi NCR')}" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>`);marker.addTo(groups[cat]);markers.push({marker,p});});
+const active=new Set(Object.keys(categories));const filterEl=document.getElementById('filters');Object.entries(categories).forEach(([key,c])=>{const b=document.createElement('button');b.className='chip active';b.textContent=c.icon+' '+c.label;b.onclick=()=>{if(active.has(key)){active.delete(key);map.removeLayer(groups[key]);b.classList.remove('active')}else{active.add(key);map.addLayer(groups[key]);b.classList.add('active')}applySearch()};filterEl.appendChild(b)});
+const legend=document.getElementById('legend');legend.innerHTML=Object.values(categories).map(c=>`<span><b>${c.icon}</b>${c.label}</span>`).join('');
+function applySearch(){const q=document.getElementById('search').value.toLowerCase().trim();let count=0;markers.forEach(({marker,p})=>{const match=active.has(p[1])&&(!q||p.join(' ').toLowerCase().includes(q));const layer=groups[p[1]];if(match){if(!map.hasLayer(layer))map.addLayer(layer);count++}else{layer.removeLayer(marker)}});document.getElementById('count').textContent=`${count} / ${places.length} places`}
+document.getElementById('search').addEventListener('input',applySearch);document.getElementById('reset').onclick=()=>{document.getElementById('search').value='';Object.keys(categories).forEach(k=>{active.add(k);map.addLayer(groups[k])});[...filterEl.children].forEach(b=>b.classList.add('active'));applySearch();map.setView([28.57,77.20],11)};document.getElementById('locate').onclick=()=>map.locate({setView:true,maxZoom:14});map.on('locationfound',e=>L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#2389d7',fillOpacity:1}).addTo(map).bindPopup('You are here').openPopup());map.on('locationerror',()=>alert('Location access unavailable. Enable location permission in your browser.'));
+const bounds=L.latLngBounds([[28.38,76.82],[28.89,77.62]]);map.setMaxBounds(bounds.pad(.08));applySearch();
+</script></body></html>
